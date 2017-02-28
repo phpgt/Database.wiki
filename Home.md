@@ -1,0 +1,1 @@
+When introducing database connections to your PHP applications, it is beneficial if query scripts can be organised in a way that is simple, obvious and reusable. The PhpGt Database repository is intended to help your database access and organisation by introducing concepts such as [[Query Collections]], [[Parameter binding]], [[migrations]] and a [[Query builder]].
