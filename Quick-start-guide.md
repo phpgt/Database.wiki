@@ -57,3 +57,7 @@ Now we can move on to parameter binding and typed results.
 - [[Type-safe getters]]
 - [[Database migrations]]
 - [[Examples]]
+
+---
+
+If you'd like to learn more of the basics first, move on to [[Configuration and connections]] or [[Query collections]].
