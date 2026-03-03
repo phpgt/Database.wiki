@@ -64,3 +64,7 @@ $db->setAppNameSpace("Acme\\Query");
 ```
 
 For one specific collection, call `setAppNamespace()` on that `QueryCollection` instance.
+
+---
+
+In the next section, we'll learn how to use [[Query collections]] to organise and encapsulate queries.
