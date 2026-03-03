@@ -1,6 +1,13 @@
-Here, we will run migrations as numbered SQL files and let the migrator track progress and integrity.
+PHP.GT/Database supports Database migrations to keep your schema tracked in version control.
+
+> [!INFO]
+> WebEngine applications can have their migrations applied automatically with the `gt migrate` command. [Read about database use in WebEngine](https://php.gt/docs/WebEngine/Database).
+
+Migrations are run as numbered SQL files and let the migrator track progress and integrity.
 
 ## Migration location and file naming
+
+Files must start with a sequential number. Keep note that even on simple applications, over time there will be more and more migrations created, and to ensure that file sequences are always kept in alphabetical order, an appropriate number of zeros should be prefixed on the files. A good recommended first migration file starts with `0001`, allowing for 9,999 migrations to be produced before they need rotating.
 
 Default location:
 
@@ -14,9 +21,9 @@ Example files:
 
 Rules to keep in mind:
 
-- migration files must use the `.sql` extension
-- numbering must be continuous, with no gaps
-- file hashes are stored and checked for integrity
+- migration files must use the `.sql` extension.
+- numbering must be continuous, with no gaps.
+- file hashes are stored and checked for integrity - once a migration has been run, the migration file contents can not change without an exception being thrown.
 
 ## Programmatic migration flow
 
