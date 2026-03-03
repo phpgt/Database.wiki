@@ -1,4 +1,7 @@
-Here, we will build a minimal working setup and run our first query.
+Here, we will build a minimal working setup in a bare repository, and run our first query. 
+
+> [!TIP]
+> Note that WebEngine projects have the Database object instantiated and already available to your code by the `ServiceLoader`.
 
 ## 1. Install the package
 
