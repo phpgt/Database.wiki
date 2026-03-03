@@ -1,15 +1,15 @@
-When we introduce a database layer to an application, we usually want two things: tidy query organisation and predictable access patterns. PHP.Gt/Database gives us both.
+When we introduce a database layer to an application, we usually want two things: tidy query organisation and predictable access patterns. This repository was built with the aim of giving us both.
 
-In this workshop, we will organise queries into collections, bind data safely, fetch strongly typed values, and run migrations in a repeatable way.
+Here we will organise queries into collections, bind data safely, fetch strongly typed values, and run migrations in a repeatable way.
 
 ## What we will cover
 
-- Query collections using SQL files or PHP query classes
-- Named and positional parameter binding
-- Type-safe fetching for single values and result sets
-- Multiple named database connections
-- Migration workflow with integrity checks
-- Raw SQL execution for one-off tasks
+- Query collections using SQL files or PHP query classes.
+- Named and positional parameter binding.
+- Type-safe fetching for single values and result sets.
+- Multiple named database connections.
+- Migration workflow with integrity checks.
+- Raw SQL execution for one-off tasks.
 
 ## Where to go next
 
@@ -26,13 +26,15 @@ In this workshop, we will organise queries into collections, bind data safely, f
 
 ```php
 $settings = new Gt\Database\Connection\Settings(
-	__DIR__ . "/query",
+	"query",
 	Gt\Database\Connection\Settings::DRIVER_SQLITE,
-	__DIR__ . "/app.sqlite"
+	"app.sqlite"
 );
 
 $db = new Gt\Database\Database($settings);
 $row = $db->fetch("user/getById", 42);
 ```
 
-Now we can move to the [[Quick start guide]] and build this out properly.
+---
+
+Move on to the [[Quick start guide]] to build the example above out properly.
