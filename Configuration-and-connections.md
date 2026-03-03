@@ -1,6 +1,6 @@
 In this section, we will manually configure one or more database connections using `Settings`.
 
-Note, WebEngine applications do not require database connections setting up manually. Read about [WebEngine's database](https://github.com/PhpGt/WebEngine/wiki/Database).
+Note, WebEngine applications do not require database connections setting up manually. Read about [WebEngine's database](https://php.gt/docs/WebEngine/Database).
 
 ## Basic settings
 
