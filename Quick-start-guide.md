@@ -1,7 +1,7 @@
 Here, we will build a minimal working setup in a bare repository, and run our first query. 
 
 > [!NOTE]
-> Note that WebEngine projects have the Database object instantiated and already available to your code by the `ServiceLoader`.
+> WebEngine projects already have the Database object instantiated, available to your code's `go` function by the `ServiceLoader`.
 
 ## 1. Install the package
 
