@@ -13,7 +13,7 @@ If we create `query/user/getById.sql`, we can execute it like this:
 $row = $db->fetch("user/getById", 105);
 ```
 
-Supported separators in query names:
+It's recommended to use the `/` character to separate directories, but the following separators are supported:
 
 - `user/getById`
 - `user.getById`
@@ -36,17 +36,14 @@ $all = $userQueries->fetchAll("listAll");
 $newId = $userQueries->insert("insert", ["email" => "dev@example.com"]);
 ```
 
-Now we can pass `$userQueries` into a repository class and keep access scoped to one part of the database.
-
-You can also call queries dynamically:
-
-```php
-$row = $userQueries->getById(105);
-```
+Now we can pass `$userQueries` into a repository class and keep access scoped to one part of the database, enforcing encapsulation to the database.
 
 ## PHP query collections
 
-Instead of a directory, we can use `query/Product.php`:
+> [!WARNING]
+> It is bad practice to embed SQL within strings, and the below is only made possible so that Query classes can utilise the features of [PHP.GT/SqlBuilder](https://PHP.GT/SqlBuilder) - the functionality is maintained separately to keep the Database layer clean and minimal.
+
+Instead of storing SQL files in a named directory, we can use a PHP class. For example, `query/Product.php`:
 
 ```php
 namespace App\Query;
@@ -65,3 +62,7 @@ $db->fetchAll("Product/listByCategory", ["category" => "books"]);
 ```
 
 If your namespace is not `\App\Query`, set it with `setAppNameSpace()` or `setAppNamespace()` on the collection.
+
+---
+
+In the next section we will jump in to building queries with [[Parameter binding]].
