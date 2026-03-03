@@ -68,3 +68,7 @@ The command reads project configuration from `database.*` keys, including:
 - `database.password`
 
 Example code: [example/05-database-migrations.php](https://github.com/PhpGt/Database/blob/master/example/05-database-migrations.php)
+
+---
+
+Check out the [[examples]] to see some real-world usage.
