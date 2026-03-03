@@ -46,14 +46,14 @@ Now we can rerun the migration process safely and only apply new files.
 
 ## CLI migration command
 
-This package includes `bin/migrate`:
+This package includes `bin/migrate`. This is the same command that's exposed by the `gt migrate` command in WebEngine.
 
 ```bash
 php bin/migrate execute
 php bin/migrate execute --force
 ```
 
-`--force` recreates the schema for non-sqlite drivers.
+`--force` recreates the schema, dropping all data and existing tables, starting the migrations from 1.
 
 The command reads project configuration from `database.*` keys, including:
 
