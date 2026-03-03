@@ -2,7 +2,7 @@ When we introduce a database layer to an application, we usually want two things
 
 Here we will organise queries into collections, bind data safely, fetch strongly typed values, and run migrations in a repeatable way.
 
-## What we will cover
+## What's covered in the docs?
 
 - Query collections using SQL files or PHP query classes.
 - Named and positional parameter binding.
