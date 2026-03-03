@@ -4,9 +4,9 @@ In this section, we will configure one or more database connections using `Setti
 
 ```php
 $settings = new Gt\Database\Connection\Settings(
-	__DIR__ . "/query",
+	"query",
 	Gt\Database\Connection\Settings::DRIVER_SQLITE,
-	__DIR__ . "/app.sqlite"
+	"app.sqlite"
 );
 ```
 
