@@ -55,7 +55,26 @@ php bin/migrate execute --force
 
 `--force` recreates the schema, dropping all data and existing tables, starting the migrations from 1.
 
-The command reads project configuration from `database.*` keys, including:
+### Resetting migrations
+
+> Introduced in v1.7
+
+If you need to rerun migrations without dropping the whole schema, use `--reset`.
+
+```bash
+php bin/migrate execute --reset
+php bin/migrate execute --reset 3
+```
+
+- `--reset` (with no number) resets to the latest migration number and reruns only the newest migration file.
+- `--reset 3` resets to migration 3 and reruns from migration 4 onward.
+- This is useful when developing or repairing migration history while keeping the existing schema in place.
+
+> A future release will automatically handle migrations written for development branches, allowing developers to store their own functionality in migration files named `dev001-first-feature.sql`, `dev002-second-feature.sql`, etc. and automatically sequence the files to the end of the main list when ready.
+
+## Configuration
+
+The commands read project configuration from `database.*` keys, including:
 
 - `database.query_path`
 - `database.migration_path`
