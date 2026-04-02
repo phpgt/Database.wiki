@@ -1,70 +1,92 @@
-In this section, we will manually configure one or more database connections using `Settings`.
+The `Settings` class describes where queries live and how to connect to the database.
 
-Note, WebEngine applications do not require database connections setting up manually. Read about [WebEngine's database](https://php.gt/docs/WebEngine/Database).
+## The constructor at a glance
 
-## Basic settings
+The constructor arguments are:
+
+1. base query directory
+2. driver
+3. schema or SQLite file path
+4. host
+5. port
+6. username
+7. password
+8. connection name
+9. collation
+10. charset
+11. initial SQL to run after connecting
+
+In practice, most projects only need the first three for SQLite, or the first seven for a server database.
+
+## Common driver examples
+
+SQLite:
 
 ```php
-$settings = new Gt\Database\Connection\Settings(
+$settings = new Settings(
 	"query",
-	Gt\Database\Connection\Settings::DRIVER_SQLITE,
+	Settings::DRIVER_SQLITE,
 	"app.sqlite"
 );
 ```
 
-Constructor arguments, in order:
-
-1. `baseDirectory` for query collections
-2. `driver` (`mysql`, `pgsql`, `sqlite`, `dblib`)
-3. `schema` (database name, or sqlite file path)
-4. `host`
-5. `port`
-6. `username`
-7. `password`
-8. `connectionName`
-9. `collation`
-10. `charset`
-11. `initQuery`
-
-## Immutable configuration pattern
-
-`Settings` and `DefaultSettings` use an immutable style through `with...()` methods.
+MySQL:
 
 ```php
-$settings = $settings
-	->withConnectionName("reporting")
-	->withHost("db.internal")
-	->withPort(3307)
-	->withInitQuery("pragma foreign_keys = on");
+$settings = new Settings(
+	"query",
+	Settings::DRIVER_MYSQL,
+	"my_website",
+	"localhost",
+	3306,
+	"app_user",
+	"app_pass",
+);
 ```
 
-Here, we create a modified copy each time, which keeps configuration changes explicit.
+## Immutable configuration helpers
+
+`Settings` uses an immutable style. If we change one value, we get back a new object.
+
+```php
+$reportingSettings = $settings
+	->withConnectionName("reporting")
+	->withHost("db.internal")
+	->withPort(3307);
+```
+
+This keeps connection changes explicit and third parties cannot modify them.
 
 ## Multiple connections
 
-```php
-$db = new Gt\Database\Database($mainSettings, $analyticsSettings);
-
-$analytics = $db->queryCollection("event", "analytics");
-$events = $analytics->fetchAll("listRecent");
-```
-
-For raw SQL, we can target a connection directly:
+If we add more than one `Settings` object to `Database`, each connection can have its own name.
 
 ```php
-$db->executeSql("select 1", [], "analytics");
+use Gt\Database\Database;
+
+$db = new Database($mainSettings, $reportingSettings);
+
+$rows = $db->queryCollection("event", "reporting")
+	->fetchAll("listRecent");
 ```
 
-## Namespace for PHP query collections
-
-By default, PHP query classes are resolved from `\App\Query`.
+For raw SQL, the connection name is the third argument:
 
 ```php
-$db->setAppNameSpace("Acme\\Query");
+$db->executeSql("select 1", [], "reporting");
 ```
 
-For one specific collection, call `setAppNamespace()` on that `QueryCollection` instance.
+## PHP query namespace
+
+If we use PHP query classes instead of SQL files, the default namespace is `\App\Query`.
+
+```php
+$db->setAppNameSpace("MyWebsite\\Query");
+```
+
+> [!NOTE]
+> In WebEngine, most projects express these settings in `config.ini` rather than building `Settings` manually. The framework then constructs the database service for you. The WebEngine guide is at https://www.php.gt/docs/webengine/database.
 
 ---
 
-In the next section, we'll learn how to use [[Query collections]] to organise and encapsulate queries.
+Next, move on to [[Query collections]] to see how query names map cleanly to files and classes.
