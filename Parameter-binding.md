@@ -1,45 +1,69 @@
-## Positional placeholders (`?`)
+Parameter binding is what lets us keep SQL readable while passing values safely from PHP.
 
-If you only need to bind one or two placeholders to your SQL, and their presence can be inferred by the name of the query, you can use _positional_ placeholders by indicating where the variable data should be bound. 
+## Positional placeholders
 
-```sql
-select id, name, email from user where id = ?
-```
-
-Then, to pass in the data, 42 in this case, you pass the data in as separate [variadic function parameters](https://www.php.net/manual/en/functions.arguments.php#functions.variable-arg-list).
-
-```php
-$user = $db->fetch("user/getById", 42);
-```
-
-Because we only have a single placeholder in the `getById` query, the above code should be immediately obvious as to what it does, and what significance `42` has to the query (it's obviously the ID).
-
-It would not be a good idea to use positional placeholders if there were many variables required, or the order could change in the query. When there are more placeholders required, named placeholders are recommended.
-
-## Named placeholders (`:name`)
-
-Named placeholders allow you to name and reuse the placeholders, passing them into the query as an associative array. The placeholders are indicated by using a colon character followed by the placeholder name. The colon is not required to be present in the key of the associative array.
+Use `?` when the query only needs a small number of values and the order is obvious.
 
 ```sql
-select id, name, email from user where email = :email and isActive = :isActive
+select 
+	id, 
+	name, 
+	email
+	
+from 
+	user
+	
+where 
+	id = ?
+	
+limit 1
 ```
 
 ```php
-$user = $db->fetch("user/getByEmail", [
+$userRow = $db->fetch("user/getById", 105);
+```
+
+This style is compact and clear when there is only one or two values to bind.
+
+## Named placeholders
+
+Use named placeholders when the meaning of the values matters more than their order.
+
+```sql
+select 
+	id, 
+	name, 
+	email
+	
+from 
+	user
+	
+where 
+	email = :email
+and 
+	isActive = :isActive
+```
+
+```php
+$userRow = $db->fetch("user/getByEmail", [
 	"email" => "dev@example.com",
 	"isActive" => true,
 ]);
 ```
 
-## Value conversion rules
+This tends to be the better choice once a query grows beyond a couple of values.
 
-- `bool` values automatically convert to `0` or `1`, according to the database engine.
-- `DateTimeInterface` objects are automatically handled as strings in the format `Y-m-d H:i:s`.
-- arrays are expanded to indexed placeholders such as `:ids__0`, `:ids__1`, allowing for variable `in( ... )` queries.
+## Automatic value handling
+
+The library helps with a few common conversions for us:
+
+- `bool` becomes a database-friendly truthy value.
+- `DateTimeInterface` is formatted as `Y-m-d H:i:s`.
+- arrays expand into indexed placeholders such as `:ids__0`, `:ids__1` (for using within `in()` conditions, for example).
 
 ## Special bindings
 
-These values are injected into SQL after sanitisation:
+Some placeholders are designed for safe structural SQL fragments:
 
 - `:groupBy`
 - `:orderBy`
@@ -52,17 +76,17 @@ Example:
 ```sql
 select 
 	id, 
-	email 
+	email
 from 
 	user
-
+	
 order by :orderBy
-limit :limit 
+limit :limit
 offset :offset
 ```
 
 ```php
-$rows = $db->fetchAll("user/list", [
+$resultSet = $db->fetchAll("user/list", [
 	"orderBy" => "id desc",
 	"limit" => 20,
 	"offset" => 40,
@@ -71,14 +95,19 @@ $rows = $db->fetchAll("user/list", [
 
 ## Dynamic bindings
 
-- `:__dynamicValueSet` for generated multi-row insert value sets
-- `:__dynamicIn` for runtime `IN (...)` content
-- `:__dynamicOr` for grouped `OR` conditions
+For more dynamic query shapes, these reserved bindings are available:
 
-Dynamic bindings allow building flexible query templates without manual string concatenation in application logic.
+- `:__dynamicValueSet`
+- `:__dynamicIn`
+- `:__dynamicOr`
 
-Example code: [example/04-dynamic-bindings.php](https://github.com/PhpGt/Database/blob/master/example/04-dynamic-bindings.php)
+These are useful when we want flexible SQL without dropping into manual string concatenation.
+
+Example: https://github.com/PhpGt/Database/blob/master/example/04-dynamic-bindings.php
+
+> [!TIP]
+> In WebEngine, binding works in exactly the same way because the query execution still comes from this package. The WebEngine layer mainly saves you from connection setup and command wiring.
 
 ---
 
-To learn more about working with result sets, move on to [[Type-safe getters]].
+Next, move on to [[Raw SQL and result sets]] to see what comes back from the database layer and when `executeSql()` is appropriate.
