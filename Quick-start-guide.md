@@ -1,63 +1,84 @@
-Here, we will build a minimal working setup in a bare repository, and run our first query. 
+In this section we will build a tiny project that can run one query against a SQLite database.
 
-> [!NOTE]
-> WebEngine projects already have the Database object instantiated, available to your code's `go` function by the `ServiceLoader`.
+> [!TIP]
+> In WebEngine, the same query layout is used, but you usually do not instantiate `Database` yourself. You write queries in `query/`, configure the database in `config.ini`, and use the injected database service from your page logic. See https://www.php.gt/webengine/database/.
 
-## 1. Install the package
+## 1. Install the library
 
 ```bash
 composer require phpgt/database
 ```
 
-## 2. Create your first query file
+## 2. Create a query directory
+
+`mkdir -p query/user`
 
 Create the file `query/user/getById.sql`:
 
 ```sql
-select id, email
-from user
-where id = ?
+select 
+	id, 
+	email
+from 
+	user
+where 
+	id = ?
 limit 1
 ```
 
-## 3. Configure the database client
+Calling `user/getById` later will resolve to this file.
+
+## 3. Create a database connection
 
 ```php
 use Gt\Database\Connection\Settings;
 use Gt\Database\Database;
 
 $settings = new Settings(
-	__DIR__ . "/query",
+	"query",
 	Settings::DRIVER_SQLITE,
-	__DIR__ . "/app.sqlite"
+	"app.sqlite"
 );
 
 $db = new Database($settings);
 ```
 
-## 4. Execute the query
+This example uses SQLite because it is simple to start with and does not need a running server.
+
+## 4. Run the query
 
 ```php
-$user = $db->fetch("user/getById", 42);
-
-echo $user?->email;
+$userRow = $db->fetch("user/getById", 105);
+echo $userRow?->getString("email");
 ```
 
-## 5. Add basic CRUD operations
+The first argument is always the query name. The remaining arguments are the values to bind.
+
+## 5. Build out the rest of the CRUD layer
+
+Once the first query works, it is natural to add more files:
+
+- `query/user/insert.sql`
+- `query/user/updateEmail.sql`
+- `query/user/delete.sql`
+
+Then we can call them in the same style:
 
 ```php
-$newId = $db->insert("user/insert", ["email" => "dev@example.com"]);
-$rowsUpdated = $db->update("user/updateEmail", ["id" => $newId, "email" => "new@example.com"]);
-$rowsDeleted = $db->delete("user/delete", ["id" => $newId]);
+$newId = $db->insert("user/insert", [
+	"email" => "dev@example.com",
+]);
+
+$rowsUpdated = $db->update("user/updateEmail", [
+	"id" => $newId,
+	"email" => "new@example.com",
+]);
+
+$rowsDeleted = $db->delete("user/delete", $newId);
 ```
 
-Now we can move on to parameter binding and typed results.
-
-- [[Parameter binding]]
-- [[Type-safe getters]]
-- [[Database migrations]]
-- [[Examples]]
+At this point the basics are in place: query files, one connection, and a consistent PHP API.
 
 ---
 
-If you'd like to learn more of the basics first, move on to [[Configuration and connections]] or [[Query collections]].
+Next, move on to [[Configuration and connections]] so we can see how the connection object is configured properly.
