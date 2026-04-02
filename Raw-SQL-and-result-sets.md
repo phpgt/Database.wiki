@@ -1,37 +1,51 @@
-Most of the time, we should use query files. Occasionally, raw SQL is the right tool.
+Most of the time, query files are the best fit. Raw SQL is still available when we genuinely need it.
 
-## `executeSql`
-
-```php
-$result = $db->executeSql("lock table `users` in exclusive mode");
-```
-
-We can also target a named connection:
+## `executeSql()`
 
 ```php
-$result = $db->executeSql("select count(id) from user_page", [], "analytics");
+$result = $db->executeSql("select count(*) as total from user");
 ```
 
-## `ResultSet` behaviour
+This is useful for one-off statements, administrative commands, or cases where creating a named query file would not improve clarity.
 
-- `fetch()` returns one `Row` or `null`.
-- `fetchAll()` returns `Row[]`.
-- `asArray()` returns `array<int, array<string, string>>`.
-- `affectedRows()` returns the number of changed rows in the previously executed query.
-- `lastInsertId()` returns the last inserted id as a string, assuming auto increment was used.
+If we have multiple connections, the third argument is the connection name:
+
+```php
+$result = $db->executeSql(
+	"select count(id) as total from user_page",
+	[],
+	"analytics"
+);
+```
+
+## Working with `ResultSet`
+
+The result object is consistent across both named queries and raw SQL:
+
+- `fetch():?Row` returns one `Row` or `null`.
+- `fetchAll():ResultSet<Row>` returns an iterable `ResultSet` of rows.
+- `affectedRows():int` returns the changed row count.
+- `lastInsertId():string` returns the inserted id as a string.
+- `asArray():array<string, bool|int|float|string>` returns plain arrays.
 - `ResultSet` is iterable and countable.
 
 ```php
-$result = $db->fetchAll("user/getAllActive");
-foreach($result as $row) {
-	echo $row->getString("id"), ": ", $row->getString("email"), PHP_EOL;
+$resultSet = $db->fetchAll("user/getAllActive");
+
+foreach($resultSet as $row) {
+	echo $row->getString("email"), PHP_EOL;
 }
 ```
 
-## Multi-statement query files
+## Multi-statement SQL files
 
-Query files may contain multiple SQL statements separated by semicolons. They are executed in order, and the final statement result is returned. A transaction is started before a query is executed, so if any queries within the same file fail, the transaction will be rolled back and no data will have changed.
+One query file may contain more than one SQL statement, separated by semicolons.
+
+That means we can keep a tightly related set of setup statements in one place when it improves readability. The statements are split and executed in order.
+
+> [!NOTE]
+> For schema changes over time, migrations are still the better tool. Multi-statement query files are for query execution; migrations are for controlled schema history.
 
 ---
 
-PHP.GT/Database supports [[Database migrations]] to keep your schema tracked in version control.
+Next, move on to [[Type-safe getters]] to see the small helpers that turn common single-column queries into clean PHP values.
