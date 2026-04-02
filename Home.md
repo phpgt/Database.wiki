@@ -33,9 +33,9 @@ use Gt\Database\Connection\Settings;
 use Gt\Database\Database;
 
 $settings = new Settings(
-	__DIR__ . "/query",
+	"query",
 	Settings::DRIVER_SQLITE,
-	__DIR__ . "/app.sqlite"
+	"app.sqlite"
 );
 
 $db = new Database($settings);
