@@ -1,8 +1,8 @@
-In this section, we will fetch single-column results as concrete PHP types.
+This library includes a small set of helpers for common cases where a query returns one column and we already know the PHP type we want.
 
 ## Single-value helpers
 
-Some queries are only expected to return a single value as their result. Rather than querying the database, fetching the row, and extracting the column from the row, this can be done in a single type-safe operation using the functions below:
+If a query returns one value, we can ask for that type directly:
 
 - `fetchBool()`
 - `fetchString()`
@@ -10,17 +10,17 @@ Some queries are only expected to return a single value as their result. Rather 
 - `fetchFloat()`
 - `fetchDateTime()`
 
-Example:
-
 ```php
-$username = $db->fetchString("user/getUserNameById", 42);
-$score = $db->fetchFloat("score/calculateScoreForUser", 42);
-$lastestActivity = $db->fetchDateTime("user/getLatestActivity");
+$username = $db->fetchString("user/getUsernameById", 105);
+$score = $db->fetchFloat("score/calculateForUser", 8008);
+$lastActivity = $db->fetchDateTime("user/getLatestActivity", 654);
 ```
 
-## Multi-value helpers
+This removes the usual "fetch row, then extract one column" boilerplate.
 
-For queries that return just a single value, but will have multiple results in the query, the following type-safe fetch functions are defined for returning a typed array of values: 
+## Multiple typed values
+
+If the query still returns one column, but many rows, there are matching array helpers:
 
 - `fetchAllBool()`
 - `fetchAllString()`
@@ -29,25 +29,33 @@ For queries that return just a single value, but will have multiple results in t
 - `fetchAllDateTime()`
 
 ```php
-$userIdArray = $db->fetchAllInt("user/getAllIds");
+$userIds = $db->fetchAllInt("user/getAllIds");
 ```
 
-## Type-safe access on `Row`
+## Typed access on `Row`
 
-When we use `fetch()` or iterate `fetchAll()`, each row supports:
+When we use `fetch()` or iterate over `fetchAll()`, each row also provides typed getters:
 
-- `getString($column)`
-- `getInt($column)`
-- `getFloat($column)`
-- `getBool($column)`
-- `getDateTime($column)`
-- `get($column)`
+- `getString()`
+- `getInt()`
+- `getFloat()`
+- `getBool()`
+- `getDateTime()`
+- `get()`
 - `asArray()`
 
-The `getDateTime()` function accepts date strings and numeric unix timestamps from the database.
+```php
+$userRow = $db->fetch("user/getById", 105);
 
-Example code: [example/03-type-safe-getters.php](https://github.com/PhpGt/Database/blob/master/example/03-type-safe-getters.php)
+if($userRow) {
+	echo $userRow->getString("email");
+}
+```
+
+The `getDateTime()` helper accepts common database date strings as well as Unix timestamps.
+
+Example: https://github.com/PhpGt/Database/blob/master/example/03-type-safe-getters.php
 
 ---
 
-Next up, learn about working with [[raw SQL and result sets]].
+Next, move on to [[Database migrations]] to see how schema changes are tracked and applied safely.
