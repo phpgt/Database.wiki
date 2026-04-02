@@ -1,84 +1,122 @@
-PHP.GT/Database supports Database migrations to keep your schema tracked in version control.
+Database migrations let us keep schema changes in version control and apply them in a predictable order, so development machines and production servers are ensured to be running the same schema.
 
-> [!INFO]
-> WebEngine applications can have their migrations applied automatically with the `gt migrate` command. [Read about database use in WebEngine](https://php.gt/docs/WebEngine/Database).
+> [!NOTE]
+> In WebEngine, the same migrator is surfaced through `gt migrate`, so the file layout and flags on this page apply directly to a WebEngine project. The WebEngine overview is at https://www.php.gt/webengine/database/.
 
-Migrations are run as numbered SQL files and let the migrator track progress and integrity.
+## Storing migration files
 
-## Migration location and file naming
+The default migration directory is:
 
-Files must start with a sequential number. Keep note that even on simple applications, over time there will be more and more migrations created, and to ensure that file sequences are always kept in alphabetical order, an appropriate number of zeros should be prefixed on the files. A good recommended first migration file starts with `0001`, allowing for 9,999 migrations to be produced before they need rotating.
+```text
+query/_migration/
+```
 
-Default location:
+Migration files must:
 
-`query/_migration/`
+- end with `.sql` or `.php`.
+- start with a numeric prefix.
+- use a continuous numerical sequence with no gaps.
+- keep the same contents once they have been run.
 
-Example files:
+Examples:
 
 - `0001-create-user.sql`
 - `0002-add-created-at.sql`
-- `0003-index-email.sql`
+- `0003-index-user-email.sql`
 
-Rules to keep in mind:
+The numeric prefix must be at the start of the filename. A file like `a002-second.sql` is ignored rather than treated as migration `2`.
 
-- migration files must use the `.sql` extension.
-- numbering must be continuous, with no gaps.
-- file hashes are stored and checked for integrity - once a migration has been run, the migration file contents can not change without an exception being thrown.
+## What the migrator stores
 
-## Programmatic migration flow
+The migrator keeps its state in a database table, `_migration` by default.
+
+For each migration it records:
+
+- the migration number.
+- a hash of the file contents.
+- when it was applied.
+
+That hash is what makes integrity checks possible. If we edit a migration after it has already run, the migrator will stop and tell us the history has changed.
+
+## Running migrations in code
 
 ```php
 use Gt\Database\Connection\Settings;
 use Gt\Database\Migration\Migrator;
 
-$settings = new Settings(__DIR__ . "/query", Settings::DRIVER_SQLITE, __DIR__ . "/app.sqlite");
-$migrator = new Migrator($settings, __DIR__ . "/query/_migration");
+$settings = new Settings(
+	"query",
+	Settings::DRIVER_SQLITE,
+	"app.sqlite"
+);
 
+$migrator = new Migrator($settings, "query/_migration");
 $migrator->createMigrationTable();
+
 $files = $migrator->getMigrationFileList();
 $migrator->checkFileListOrder($files);
+
 $current = $migrator->getMigrationCount();
 $migrator->checkIntegrity($files, $current);
 $migrator->performMigration($files, $current);
 ```
 
-Now we can rerun the migration process safely and only apply new files.
+That flow is safe to rerun. Only pending migrations will be applied. 
 
-## CLI migration command
+## CLI usage
 
-This package includes `bin/migrate`. This is the same command that's exposed by the `gt migrate` command in WebEngine.
+The package ships with `bin/migrate`, and WebEngine exposes the same behaviour through `gt migrate`.
 
 ```bash
 php bin/migrate execute
 php bin/migrate execute --force
-```
-
-`--force` recreates the schema, dropping all data and existing tables, starting the migrations from 1.
-
-### Resetting migrations
-
-> Introduced in v1.7
-
-If you need to rerun migrations without dropping the whole schema, use `--reset`.
-
-```bash
 php bin/migrate execute --reset
 php bin/migrate execute --reset 3
 ```
 
-- `--reset` (with no number) resets to the latest migration number and reruns only the newest migration file.
-- `--reset 3` resets to migration 3 and reruns from migration 4 onward.
-- This is useful when developing or repairing migration history while keeping the existing schema in place.
+What the flags do:
 
-> A future release will automatically handle migrations written for development branches, allowing developers to store their own functionality in migration files named `dev001-first-feature.sql`, `dev002-second-feature.sql`, etc. and automatically sequence the files to the end of the main list when ready.
+- no flag: apply pending canonical migrations
+- `--force`: drop the schema and run again from migration `1`
+- `--reset`: rerun only the latest canonical migration
+- `--reset 3`: rerun from migration `4` onwards
 
-## Configuration
+For SQLite, `--force` resets the database by removing the database file and rebuilding it from the migration set.
 
-The commands read project configuration from `database.*` keys, including:
+## Development migrations
+
+For feature branches, there is also a dev migration flow:
+
+```text
+query/_migration/dev/
+```
+
+These files are tracked separately in the `_migration_dev` table, and are intended for branch-local schema changes while work is still in progress.
+
+Use:
+
+```bash
+migrate --dev
+migrate --dev-merge
+```
+
+- `--dev` runs canonical migrations first, then branch-local dev migrations.
+- `--dev-merge` promotes applied dev migrations into canonical files in `query/_migration/`, automatically renaming to the numerical sequence.
+
+This keeps feature branch work flexible, while still ending up with one canonical migration history in the main branch.
+
+> [!TIP]
+> A sensible workflow is to let each developer keep a local sequence in `query/_migration/dev/`, then have the feature author run `gt migrate --dev-merge` before the work is merged.
+
+## Configuration keys
+
+The CLI and migrators read these settings:
 
 - `database.query_path`
 - `database.migration_path`
 - `database.migration_table`
+- `database.dev_migration_path`
+- `database.dev_migration_table`
 - `database.driver`
 - `database.schema`
 - `database.host`
@@ -86,8 +124,8 @@ The commands read project configuration from `database.*` keys, including:
 - `database.username`
 - `database.password`
 
-Example code: [example/05-database-migrations.php](https://github.com/PhpGt/Database/blob/master/example/05-database-migrations.php)
+Example: https://github.com/PhpGt/Database/blob/master/example/05-database-migrations.php
 
 ---
 
-Check out the [[examples]] to see some real-world usage.
+To see these features in runnable scripts, move on to [[Examples]].
