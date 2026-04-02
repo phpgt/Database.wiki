@@ -3,7 +3,7 @@
 + [[Configuration and connections]]
 + [[Query collections]]
 + [[Parameter binding]]
-+ [[Type-safe getters]]
 + [[Raw SQL and result sets]]
++ [[Type-safe getters]]
 + [[Database migrations]]
 + [[Examples]]

@@ -1,40 +1,50 @@
-When we introduce a database layer to an application, we usually want two things: tidy query organisation and predictable access patterns. This repository was built with the aim of giving us both.
+This library gives us a tidy way to keep SQL close to the application, without mixing query strings throughout our PHP code.
 
-Here we will organise queries into collections, bind data safely, fetch strongly typed values, and run migrations in a repeatable way.
+ We can organise queries into collections, bind values safely, fetch predictable PHP types, and keep schema changes under version control.
 
-## What's covered in the docs?
+> [!NOTE]
+> If you are building with WebEngine, most of the setup is already done for you. The framework wires up the database service, reads configuration, and exposes the migration command through `gt migrate`. The WebEngine overview page is at https://www.php.gt/docs/webengine/database/.
 
-- Query collections using SQL files or PHP query classes.
-- Named and positional parameter binding.
-- Type-safe fetching for single values and result sets.
-- Multiple named database connections.
-- Migration workflow with integrity checks.
-- Raw SQL execution for one-off tasks.
+## What this library does
 
-## Where to go next
+- Stores queries in files or PHP query classes.
+- Executes named queries through one `Database` object.
+- Supports positional and named parameter binding.
+- Returns rows and result sets through consistent helper types.
+- Supports multiple named connections.
+- Runs schema migrations with integrity checks.
+- Supports branch-local development migrations as well as canonical migrations.
 
-- [[Quick start guide]]
-- [[Configuration and connections]]
-- [[Query collections]]
-- [[Parameter binding]]
-- [[Type-safe getters]]
-- [[Raw SQL and result sets]]
-- [[Database migrations]]
-- [[Examples]]
+## Recommended reading order
 
-## Quick reminder
+1. [[Quick start guide]]
+2. [[Configuration and connections]]
+3. [[Query collections]]
+4. [[Parameter binding]]
+5. [[Raw SQL and result sets]]
+6. [[Type-safe getters]]
+7. [[Database migrations]]
+8. [[Examples]]
+
+## A tiny example
 
 ```php
-$settings = new Gt\Database\Connection\Settings(
-	"query",
-	Gt\Database\Connection\Settings::DRIVER_SQLITE,
-	"app.sqlite"
+use Gt\Database\Connection\Settings;
+use Gt\Database\Database;
+
+$settings = new Settings(
+	__DIR__ . "/query",
+	Settings::DRIVER_SQLITE,
+	__DIR__ . "/app.sqlite"
 );
 
-$db = new Gt\Database\Database($settings);
-$row = $db->fetch("user/getById", 42);
+$db = new Database($settings);
+$userRow = $db->fetch("user/getById", 42);
+echo "User email address: " . $userRow->getString("email");
 ```
+
+In a nutshell: queries live on disk, the PHP code calls them by name, and the result comes back through a small type-safe API.
 
 ---
 
-Move on to the [[Quick start guide]] to build the example above out properly.
+To see the full setup from scratch, move on to the [[Quick start guide]].
