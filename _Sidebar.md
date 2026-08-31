@@ -5,5 +5,6 @@
 + [[Parameter binding]]
 + [[Raw SQL and result sets]]
 + [[Type-safe getters]]
++ [[Multiple connections]]
 + [[Database migrations]]
 + [[Examples]]

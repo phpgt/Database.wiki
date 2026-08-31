@@ -1,38 +1,44 @@
-In this section we will build a tiny project that can run one query against a SQLite database.
+In this guide we will build a small SQLite-backed project, add one query collection, and run a query through `GT\Database\Database`.
 
 > [!TIP]
-> In WebEngine, the same query layout is used, but you usually do not instantiate `Database` yourself. You write queries in `query/`, configure the database in `config.ini`, and use the injected database service from your page logic. See https://www.php.gt/webengine/database/.
+> In WebEngine we usually do not instantiate `Database` ourselves. We still write queries in `query/`, but the framework constructs the service for us. See https://www.php.gt/docs/webengine/database/.
 
-## 1. Install the library
+## 1. Install the package
 
 ```bash
 composer require phpgt/database
 ```
 
-## 2. Create a query directory
+## 2. Create a query collection
 
-`mkdir -p query/user`
+Create a directory for the collection and add a query file:
 
-Create the file `query/user/getById.sql`:
+```text
+query/
+└── user/
+    └── getById.sql
+```
+
+`query/user/getById.sql`:
 
 ```sql
-select 
-	id, 
+select
+	id,
 	email
-from 
+from
 	user
-where 
+where
 	id = ?
 limit 1
 ```
 
-Calling `user/getById` later will resolve to this file.
+Later, calling `user/getById` will resolve to this file.
 
-## 3. Create a database connection
+## 3. Create the connection settings
 
 ```php
-use Gt\Database\Connection\Settings;
-use Gt\Database\Database;
+use GT\Database\Connection\Settings;
+use GT\Database\Database;
 
 $settings = new Settings(
 	"query",
@@ -43,32 +49,50 @@ $settings = new Settings(
 $db = new Database($settings);
 ```
 
-This example uses SQLite because it is simple to start with and does not need a running server.
+SQLite is a useful starting point because it keeps the example self-contained.
 
-## 4. Run the query
+## 4. Create a table and insert some data
 
 ```php
-$userRow = $db->fetch("user/getById", 105);
-echo $userRow?->getString("email");
+$db->executeSql(implode("\n", [
+	"create table user(",
+	"\tid integer primary key autoincrement,",
+	"\temail text not null",
+	")",
+]));
+
+$newId = $db->insert("user/insert", [
+	"email" => "dev@example.com",
+]);
 ```
 
-The first argument is always the query name. The remaining arguments are the values to bind.
+If we are creating the table this way, we also need the matching insert query:
 
-## 5. Build out the rest of the CRUD layer
+```sql
+insert into user(email)
+values(:email)
+```
 
-Once the first query works, it is natural to add more files:
+Store that in `query/user/insert.sql`.
+
+## 5. Run the query
+
+```php
+$user = $db->fetch("user/getById", (int)$newId);
+echo $user?->getString("email");
+```
+
+The first argument is the query name. The remaining arguments are the values to bind.
+
+## 6. Add the rest of the collection
+
+Once the first query is working, we usually fill out the rest of the collection in the same place:
 
 - `query/user/insert.sql`
 - `query/user/updateEmail.sql`
 - `query/user/delete.sql`
 
-Then we can call them in the same style:
-
 ```php
-$newId = $db->insert("user/insert", [
-	"email" => "dev@example.com",
-]);
-
 $rowsUpdated = $db->update("user/updateEmail", [
 	"id" => $newId,
 	"email" => "new@example.com",
@@ -77,8 +101,8 @@ $rowsUpdated = $db->update("user/updateEmail", [
 $rowsDeleted = $db->delete("user/delete", $newId);
 ```
 
-At this point the basics are in place: query files, one connection, and a consistent PHP API.
+At that point we have the core shape of a `phpgt/database` project: one query directory, one connection, and one consistent way to execute database work.
 
 ---
 
-Next, move on to [[Configuration and connections]] so we can see how the connection object is configured properly.
+Next, move on to [[Configuration and connections]] for the full `Settings` API.

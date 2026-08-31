@@ -1,12 +1,12 @@
-The `Settings` class describes where queries live and how to connect to the database.
+The `Settings` class describes where queries live and how a connection should be made.
 
-## The constructor at a glance
+## Constructor arguments
 
-The constructor arguments are:
+The constructor accepts:
 
-1. base query directory
+1. query base directory
 2. driver
-3. schema or SQLite file path
+3. schema, database name, or SQLite file path
 4. host
 5. port
 6. username
@@ -16,9 +16,20 @@ The constructor arguments are:
 10. charset
 11. initial SQL to run after connecting
 
-In practice, most projects only need the first three for SQLite, or the first seven for a server database.
+In many projects we only need the first three arguments for SQLite, or the first seven for MySQL or PostgreSQL.
 
-## Common driver examples
+## Driver constants
+
+The built-in driver constants are:
+
+- `Settings::DRIVER_SQLITE`
+- `Settings::DRIVER_MYSQL`
+- `Settings::DRIVER_POSTGRES`
+- `Settings::DRIVER_SQLSERVER`
+
+There is also `Settings::SCHEMA_IN_MEMORY` for an in-memory SQLite database.
+
+## Common examples
 
 SQLite:
 
@@ -30,23 +41,33 @@ $settings = new Settings(
 );
 ```
 
+SQLite in memory:
+
+```php
+$settings = new Settings(
+	"query",
+	Settings::DRIVER_SQLITE,
+	Settings::SCHEMA_IN_MEMORY
+);
+```
+
 MySQL:
 
 ```php
 $settings = new Settings(
 	"query",
 	Settings::DRIVER_MYSQL,
-	"my_website",
+	"app_db",
 	"localhost",
 	3306,
 	"app_user",
-	"app_pass",
+	"app_pass"
 );
 ```
 
-## Immutable configuration helpers
+## Immutable helpers
 
-`Settings` uses an immutable style. If we change one value, we get back a new object.
+`Settings` uses immutable helpers, so changing one value returns a new object.
 
 ```php
 $reportingSettings = $settings
@@ -55,38 +76,71 @@ $reportingSettings = $settings
 	->withPort(3307);
 ```
 
-This keeps connection changes explicit and third parties cannot modify them.
+Available helpers include:
 
-## Multiple connections
+- `withBaseDirectory()`
+- `withDriver()`
+- `withSchema()`
+- `withHost()`
+- `withPort()`
+- `withUsername()`
+- `withPassword()`
+- `withConnectionName()`
+- `withoutSchema()`
+- `withCharset()`
+- `withCollation()`
+- `withInitQuery()`
 
-If we add more than one `Settings` object to `Database`, each connection can have its own name.
+## Charset, collation, and init SQL
 
-```php
-use Gt\Database\Database;
+The defaults are `utf8mb4` and `utf8mb4_general_ci`.
 
-$db = new Database($mainSettings, $reportingSettings);
-
-$rows = $db->queryCollection("event", "reporting")
-	->fetchAll("listRecent");
-```
-
-For raw SQL, the connection name is the third argument:
-
-```php
-$db->executeSql("select 1", [], "reporting");
-```
-
-## PHP query namespace
-
-If we use PHP query classes instead of SQL files, the default namespace is `\App\Query`.
+If we need to change those values, we can do so explicitly:
 
 ```php
-$db->setAppNameSpace("MyWebsite\\Query");
+$settings = $settings
+	->withCharset("utf8mb4")
+	->withCollation("utf8mb4_unicode_ci");
 ```
+
+If the connection needs one or more statements to run as soon as it opens, we can use `withInitQuery()`:
+
+```php
+$settings = $settings->withInitQuery(implode(";", [
+	"pragma foreign_keys = on",
+	"pragma busy_timeout = 5000",
+]));
+```
+
+## Extra PDO configuration
+
+`Settings::setConfig()` allows us to merge additional connection configuration into the defaults:
+
+```php
+$settings->setConfig([
+	"options" => [
+		PDO::ATTR_PERSISTENT => false,
+	],
+]);
+```
+
+This is mainly useful when we need to adjust the underlying PDO options.
+
+## PHP query namespaces
+
+If we use PHP query collection classes, the default namespace is `\App\Query`.
+
+We can change that at the `Database` or `QueryCollection` level:
+
+```php
+$db->setAppNameSpace("MyProject\\Query");
+```
+
+That is covered in more detail on [[Query collections]].
 
 > [!NOTE]
-> In WebEngine, most projects express these settings in `config.ini` rather than building `Settings` manually. The framework then constructs the database service for you. The WebEngine guide is at https://www.php.gt/docs/webengine/database.
+> In WebEngine we usually express these settings in `config.ini` instead of constructing `Settings` manually. The framework then creates the database service for us.
 
 ---
 
-Next, move on to [[Query collections]] to see how query names map cleanly to files and classes.
+Next, move on to [[Query collections]] to see how query names map to files and PHP classes.

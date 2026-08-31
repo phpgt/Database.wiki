@@ -1,69 +1,60 @@
-Parameter binding is what lets us keep SQL readable while passing values safely from PHP.
+Parameter binding lets us keep SQL readable while still passing values from PHP safely and predictably.
 
 ## Positional placeholders
 
 Use `?` when the query only needs a small number of values and the order is obvious.
 
 ```sql
-select 
-	id, 
-	name, 
+select
+	id,
+	name,
 	email
-	
-from 
+from
 	user
-	
-where 
+where
 	id = ?
-	
 limit 1
 ```
 
 ```php
-$userRow = $db->fetch("user/getById", 105);
+$user = $db->fetch("user/getById", 105);
 ```
-
-This style is compact and clear when there is only one or two values to bind.
 
 ## Named placeholders
 
-Use named placeholders when the meaning of the values matters more than their order.
+Use named placeholders when the meaning of each value is clearer than its position.
 
 ```sql
-select 
-	id, 
-	name, 
+select
+	id,
+	name,
 	email
-	
-from 
+from
 	user
-	
-where 
+where
 	email = :email
-and 
+and
 	isActive = :isActive
 ```
 
 ```php
-$userRow = $db->fetch("user/getByEmail", [
+$user = $db->fetch("user/getByEmail", [
 	"email" => "dev@example.com",
 	"isActive" => true,
 ]);
 ```
 
-This tends to be the better choice once a query grows beyond a couple of values.
+## Automatic conversions
 
-## Automatic value handling
+The library prepares a few common value types for us:
 
-The library helps with a few common conversions for us:
-
-- `bool` becomes a database-friendly truthy value.
-- `DateTimeInterface` is formatted as `Y-m-d H:i:s`.
-- arrays expand into indexed placeholders such as `:ids__0`, `:ids__1` (for using within `in()` conditions, for example).
+- `bool` values are converted to database-friendly truthy values.
+- `DateTimeInterface` values are formatted as `Y-m-d H:i:s`.
+- named arrays expand into indexed placeholders such as `:ids__0`, `:ids__1`, and so on.
 
 ## Special bindings
 
-Some placeholders are designed for safe structural SQL fragments:
+Some placeholders are replaced directly in the SQL because the underlying database drivers do not treat them as ordinary values:
 
 - `:groupBy`
 - `:orderBy`
@@ -74,40 +65,109 @@ Some placeholders are designed for safe structural SQL fragments:
 Example:
 
 ```sql
-select 
-	id, 
+select
+	id,
 	email
-from 
+from
 	user
-	
 order by :orderBy
 limit :limit
 offset :offset
 ```
 
 ```php
-$resultSet = $db->fetchAll("user/list", [
+$rows = $db->fetchAll("user/list", [
 	"orderBy" => "id desc",
 	"limit" => 20,
 	"offset" => 40,
 ]);
 ```
 
+`orderBy` and `groupBy` are intended for field names or field expressions. `limit` and `offset` must be integers.
+
+## Array expansion for `IN (...)`
+
+If a named placeholder value is an array, the library expands it into individually bound parameters.
+
+```sql
+select
+	id,
+	customer
+from
+	purchase
+where
+	id in (:idList)
+```
+
+```php
+$rows = $db->fetchAll("purchase/listByIds", [
+	"idList" => [1, 2, 3],
+]);
+```
+
 ## Dynamic bindings
 
-For more dynamic query shapes, these reserved bindings are available:
+There are also reserved placeholders for query shapes that need to change structurally:
 
 - `:__dynamicValueSet`
 - `:__dynamicIn`
 - `:__dynamicOr`
 
-These are useful when we want flexible SQL without dropping into manual string concatenation.
+### `__dynamicValueSet`
 
-Example: https://github.com/PhpGt/Database/blob/master/example/04-dynamic-bindings.php
+This is useful for generating a multi-row `values (...)` section:
 
-> [!TIP]
-> In WebEngine, binding works in exactly the same way because the query execution still comes from this package. The WebEngine layer mainly saves you from connection setup and command wiring.
+```sql
+insert into audit(name, createdAt)
+values (:__dynamicValueSet)
+```
+
+```php
+$db->insert("audit/insertMany", [
+	"__dynamicValueSet" => [
+		["name" => "A", "createdAt" => "2026-01-01 10:00:00"],
+		["name" => "B", "createdAt" => "2026-01-01 10:05:00"],
+	],
+]);
+```
+
+### `__dynamicIn`
+
+This is useful when the final SQL needs a literal `IN (...)` list:
+
+```sql
+select id, customerId
+from purchase
+where id in (:__dynamicIn)
+```
+
+```php
+$rows = $db->fetchAll("purchase/findIn", [
+	"__dynamicIn" => [1, 3, 4],
+]);
+```
+
+### `__dynamicOr`
+
+This creates grouped `or` conditions from an array of key-value pairs:
+
+```sql
+select id, customerId, productId
+from purchase
+where :__dynamicOr
+```
+
+```php
+$rows = $db->fetchAll("purchase/findByPairs", [
+	"__dynamicOr" => [
+		["customerId" => "cust_2", "productId" => 101],
+		["customerId" => "cust_3", "productId" => 103],
+	],
+]);
+```
+
+These placeholders are useful when we need the query structure to change, but still want the library to do that work consistently.
 
 ---
 
-Next, move on to [[Raw SQL and result sets]] to see what comes back from the database layer and when `executeSql()` is appropriate.
+Next, move on to [[Raw SQL and result sets]].

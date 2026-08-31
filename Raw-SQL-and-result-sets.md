@@ -1,18 +1,31 @@
-Most of the time, query files are the best fit. Raw SQL is still available when we genuinely need it.
+Most of the time a named query file is the clearest option. Raw SQL is still available when creating a file would not improve anything.
+
+## `query()`
+
+`Database::query()` executes a named query and always returns a `ResultSet`.
+
+```php
+$result = $db->query("user/getById", 42);
+$row = $result->fetch();
+```
+
+The higher-level helpers such as `fetch()`, `fetchAll()`, `insert()`, `update()`, and `delete()` are all small wrappers around this flow.
 
 ## `executeSql()`
+
+`executeSql()` runs a SQL string directly:
 
 ```php
 $result = $db->executeSql("select count(*) as total from user");
 ```
 
-This is useful for one-off statements, administrative commands, or cases where creating a named query file would not improve clarity.
+This is a good fit for one-off statements, setup code, or administration tasks.
 
-If we have multiple connections, the third argument is the connection name:
+If we have multiple named connections, the third argument selects the connection:
 
 ```php
 $result = $db->executeSql(
-	"select count(id) as total from user_page",
+	"select count(*) as total from event",
 	[],
 	"analytics"
 );
@@ -20,32 +33,59 @@ $result = $db->executeSql(
 
 ## Working with `ResultSet`
 
-The result object is consistent across both named queries and raw SQL:
+Whether the SQL came from a file, a PHP query class, or `executeSql()`, the returned object is the same.
 
-- `fetch():?Row` returns one `Row` or `null`.
-- `fetchAll():ResultSet<Row>` returns an iterable `ResultSet` of rows.
-- `affectedRows():int` returns the changed row count.
-- `lastInsertId():string` returns the inserted id as a string.
-- `asArray():array<string, bool|int|float|string>` returns plain arrays.
-- `ResultSet` is iterable and countable.
+Useful methods are:
+
+- `fetch(): ?Row`
+- `fetchAll(): array<Row>`
+- `affectedRows(): int`
+- `lastInsertId(): string`
+- `asArray(): array`
+- `getFieldList(): array`
+
+`ResultSet` is also iterable and countable:
 
 ```php
-$resultSet = $db->fetchAll("user/getAllActive");
+$rows = $db->fetchAll("user/getAllActive");
 
-foreach($resultSet as $row) {
+foreach($rows as $row) {
 	echo $row->getString("email"), PHP_EOL;
 }
+
+echo count($rows);
 ```
+
+## Working with `Row`
+
+Each row offers a few different access styles:
+
+```php
+$row = $db->fetch("user/getById", 42);
+
+echo $row->email;
+echo $row->getString("email");
+echo $row->getInt("id");
+```
+
+Additional helpers include:
+
+- `get()`
+- `contains()`
+- `asArray()`
+- `getFieldList()`
+
+`Row` is iterable as well, so we can step through its fields when that is useful.
 
 ## Multi-statement SQL files
 
-One query file may contain more than one SQL statement, separated by semicolons.
+One named query file may contain more than one SQL statement separated by semicolons.
 
-That means we can keep a tightly related set of setup statements in one place when it improves readability. The statements are split and executed in order.
+Those statements are split and executed in order, which can be useful for tightly related setup work.
 
 > [!NOTE]
-> For schema changes over time, migrations are still the better tool. Multi-statement query files are for query execution; migrations are for controlled schema history.
+> Multi-statement query files are still query execution. For schema history over time, migrations remain the better tool.
 
 ---
 
-Next, move on to [[Type-safe getters]] to see the small helpers that turn common single-column queries into clean PHP values.
+Next, move on to [[Type-safe getters]].

@@ -1,19 +1,19 @@
-This library gives us a tidy way to keep SQL close to the application, without mixing query strings throughout our PHP code.
+`phpgt/database` gives us a structured way to keep database access close to the application without scattering SQL strings throughout our PHP code.
 
- We can organise queries into collections, bind values safely, fetch predictable PHP types, and keep schema changes under version control.
+We can keep queries in files or PHP classes, bind values safely, work with predictable result objects, and apply schema changes in a controlled order.
 
 > [!NOTE]
-> If you are building with WebEngine, most of the setup is already done for you. The framework wires up the database service, reads configuration, and exposes the migration command through `gt migrate`. The WebEngine overview page is at https://www.php.gt/docs/webengine/database/.
+> If we are building with WebEngine, most of the wiring is already in place. WebEngine reads the database configuration, exposes the database service in page logic, and makes the migration command available through `gt migrate`. The framework overview is at https://www.php.gt/docs/webengine/database/.
 
-## What this library does
+## What this library covers
 
-- Stores queries in files or PHP query classes.
-- Executes named queries through one `Database` object.
-- Supports positional and named parameter binding.
-- Returns rows and result sets through consistent helper types.
-- Supports multiple named connections.
-- Runs schema migrations with integrity checks.
-- Supports branch-local development migrations as well as canonical migrations.
+- Query files organised into collections.
+- PHP query collections, including `phpgt/sqlbuilder` builders.
+- Positional, named, special, and dynamic parameter binding.
+- Typed fetch helpers for common single-column queries.
+- Raw SQL execution when a named query file would not add much.
+- Multiple named connections in one `Database` object.
+- Schema migrations with sequence and integrity checks.
 
 ## Recommended reading order
 
@@ -23,14 +23,15 @@ This library gives us a tidy way to keep SQL close to the application, without m
 4. [[Parameter binding]]
 5. [[Raw SQL and result sets]]
 6. [[Type-safe getters]]
-7. [[Database migrations]]
-8. [[Examples]]
+7. [[Multiple connections]]
+8. [[Database migrations]]
+9. [[Examples]]
 
-## A tiny example
+## A small example
 
 ```php
-use Gt\Database\Connection\Settings;
-use Gt\Database\Database;
+use GT\Database\Connection\Settings;
+use GT\Database\Database;
 
 $settings = new Settings(
 	"query",
@@ -39,12 +40,13 @@ $settings = new Settings(
 );
 
 $db = new Database($settings);
-$userRow = $db->fetch("user/getById", 42);
-echo "User email address: " . $userRow->getString("email");
+$user = $db->fetch("user/getById", 42);
+
+echo $user?->getString("email");
 ```
 
-In a nutshell: queries live on disk, the PHP code calls them by name, and the result comes back through a small type-safe API.
+In practice, that means the PHP code names the query, the SQL stays on disk, and the returned row is already wrapped in the helper API used throughout the rest of the library.
 
 ---
 
-To see the full setup from scratch, move on to the [[Quick start guide]].
+To see the setup from scratch, continue with the [[Quick start guide]].
