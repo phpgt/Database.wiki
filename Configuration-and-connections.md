@@ -29,6 +29,10 @@ The built-in driver constants are:
 
 There is also `Settings::SCHEMA_IN_MEMORY` for an in-memory SQLite database.
 
+## Required PHP drivers
+
+The configured PDO driver must be available in the PHP runtime running the application. A missing driver throws `MissingDriverException` before connection options or credentials are used. See [[Missing PDO drivers]] for checking and enabling the correct extension.
+
 ## Common examples
 
 SQLite:
